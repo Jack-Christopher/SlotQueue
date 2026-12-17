@@ -1,0 +1,70 @@
+openapi: 3.0.3
+info:
+  title: SlotQueue API
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /public/{slug}/availability:
+    get:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: locationId, in: query, schema: { type: string, format: uuid } }
+        - { name: sport, in: query, schema: { type: string } }
+        - { name: resourceId, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200": { description: Availability }
+  /public/{slug}/holds:
+    post:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotId, email]
+              properties:
+                slotId: { type: string, format: uuid }
+                email: { type: string, format: email }
+      responses:
+        "201": { description: Hold created }
+        "400": { description: Missing idempotency key }
+        "409": { description: Slot occupied }
+        "402": { description: Quota exceeded }
+  /public/{slug}/holds/{token}/confirm:
+    post:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: token, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Booking confirmed }
+        "410": { description: Hold missing or expired }
+        "402": { description: Quota exceeded }
+  /public/{slug}/holds/{token}:
+    delete:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: token, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Hold released }
+  /public/{slug}/waitlist:
+    post:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: slotId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: email, in: query, required: true, schema: { type: string, format: email } }
+      responses:
+        "201": { description: Added to waitlist }
+  /public/{slug}/me/offers:
+    get:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: email, in: query, required: true, schema: { type: string, format: email } }
+      responses:
+        "200": { description: Active promoted holds }
