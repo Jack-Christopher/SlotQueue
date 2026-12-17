@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: slotqueue
+      POSTGRES_USER: slotqueue
+      POSTGRES_PASSWORD: slotqueue
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "slotqueue", "-d", "slotqueue"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:alpine
+    ports:
+      - "6380:6379"
+  api:
+    build: ./services/api
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/slotqueue
+      SPRING_DATASOURCE_USERNAME: slotqueue
+      SPRING_DATASOURCE_PASSWORD: slotqueue
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SLOTQUEUE_SEED_DEMO: "true"
+      SLOTQUEUE_SCHEDULER_ENABLED: "false"
+    ports:
+      - "8080:8080"
+  web:
+    build: ./apps/web
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
